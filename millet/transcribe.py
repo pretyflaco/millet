@@ -621,12 +621,13 @@ class TranscriptionConfig:
     # Optional path to a vocabulary.json (or newline-separated .txt) with
     # canonical terms, recurring mishearing aliases, and glossary notes.
     # When None and auto_vocabulary=True, loads ~/.config/meet/vocabulary.json
-    # (or $MILLET_VOCABULARY_PATH) if present and seeds ASR prompts with
-    # enrolled speaker names from speaker_profiles.json.
+    # (or $MILLET_VOCABULARY_PATH) if present.  Enrolled voiceprint names are
+    # excluded by default: the DB covers every past participant, not this session.
     vocabulary_path: Path | None = None
     initial_prompt: str | None = None
     hotwords: str | None = None
     auto_vocabulary: bool = True
+    voiceprint_vocabulary: bool = False
 
     # Internal: set to True by __post_init__ when `device` was auto-flipped
     # to 'cpu' because the requested accelerator was unavailable.  Used to
@@ -1307,7 +1308,11 @@ def _resolve_asr_vocabulary(
     else:
         vocab = Vocabulary()
 
-    extra_terms = speaker_names_from_profiles() if config.auto_vocabulary else ()
+    extra_terms = (
+        speaker_names_from_profiles()
+        if config.auto_vocabulary and config.voiceprint_vocabulary
+        else ()
+    )
     initial_prompt = build_initial_prompt(
         vocab,
         extra_terms=extra_terms,

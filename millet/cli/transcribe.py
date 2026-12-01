@@ -279,8 +279,14 @@ def _cue_frames(audio_path, enabled: bool):
 @click.option(
     "--auto-vocabulary/--no-auto-vocabulary",
     default=True,
-    help="Auto-load ~/.config/meet/vocabulary.json and enrolled speaker names "
-    "for ASR prompting and summary terminology (default: on).",
+    help="Auto-load ~/.config/meet/vocabulary.json for ASR prompting and summary "
+    "terminology (default: on).",
+)
+@click.option(
+    "--voiceprint-vocabulary/--no-voiceprint-vocabulary",
+    default=False,
+    help="Bias ASR with every enrolled voiceprint name (default: off; names need "
+    "not belong to this session).",
 )
 def transcribe(
     audio_file,
@@ -318,6 +324,7 @@ def transcribe(
     vocabulary_path,
     initial_prompt,
     auto_vocabulary,
+    voiceprint_vocabulary,
 ):
     """Transcribe a recorded audio file with speaker diarization."""
     from millet.transcribe import (
@@ -390,6 +397,7 @@ def transcribe(
         vocabulary_path=Path(vocabulary_path) if vocabulary_path else None,
         initial_prompt=initial_prompt,
         auto_vocabulary=auto_vocabulary,
+        voiceprint_vocabulary=voiceprint_vocabulary,
     )
 
     if not no_diarize and not config.hf_token and mixdown != "dual":

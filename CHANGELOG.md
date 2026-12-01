@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.25.2 — voiceprint ASR-bias hotfix
+
+### Fixed
+
+- Stop injecting every enrolled voiceprint name into Whisper `initial_prompt`
+  and `hotwords` by default.  The voiceprint DB covers all past participants,
+  not the current session, and unrelated names can bias ASR into repeated
+  hallucinations that replace real speech.
+- Add `--voiceprint-vocabulary` as an explicit opt-in to the old behavior.
+  Curated team vocabulary, summary glossaries, deterministic aliases, and
+  post-ASR voiceprint speaker labeling are unchanged.
+
+### Tests
+
+- Focused no-torch/no-GTK CI selection: **536 passed**, including regressions
+  proving 96 enrolled names produce no implicit ASR bias, curated terms remain
+  active, explicit opt-in restores name biasing, and `--no-auto-vocabulary`
+  still disables both automatic sources.
+
 ## v0.25.1 — harvest default-model hotfix
 
 ### Fixed

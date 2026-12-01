@@ -117,6 +117,50 @@ def test_speaker_names_from_profiles_filters_placeholders(tmp_path: Path):
     assert speaker_names_from_profiles(p) == ("Alice", "Bob")
 
 
+def test_asr_excludes_voiceprint_names_by_default(tmp_path: Path, monkeypatch):
+    from millet import transcribe as tr_mod
+
+    profiles = tmp_path / "speaker_profiles.json"
+    profiles.write_text(
+        json.dumps({f"Profile{i:03}": {"embedding": [0.1]} for i in range(96)}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(paths, "profiles_path", lambda team=None: profiles)
+    vocab_file = tmp_path / "vocabulary.json"
+    save_vocabulary(Vocabulary.from_dict({"terms": ["Vezir"]}), vocab_file)
+
+    cfg = TranscriptionConfig(vocabulary_path=vocab_file)
+    _vocab, prompt, hotwords = tr_mod._resolve_asr_vocabulary(cfg)
+
+    assert cfg.voiceprint_vocabulary is False
+    assert prompt == "Vezir."
+    assert hotwords == "Vezir"
+    assert "Profile000" not in (prompt + hotwords)
+
+
+def test_asr_voiceprint_names_are_opt_in_and_still_bound_by_auto_vocabulary(
+    tmp_path: Path, monkeypatch
+):
+    from millet import transcribe as tr_mod
+
+    profiles = tmp_path / "speaker_profiles.json"
+    profiles.write_text(json.dumps({"Profile000": {"embedding": [0.1]}}), encoding="utf-8")
+    monkeypatch.setattr(paths, "profiles_path", lambda team=None: profiles)
+    vocab_file = tmp_path / "vocabulary.json"
+    save_vocabulary(Vocabulary.from_dict({"terms": ["Vezir"]}), vocab_file)
+
+    cfg = TranscriptionConfig(vocabulary_path=vocab_file, voiceprint_vocabulary=True)
+    _vocab, prompt, hotwords = tr_mod._resolve_asr_vocabulary(cfg)
+    assert prompt == "Vezir, Profile000."
+    assert hotwords == "Vezir Profile000"
+
+    disabled = TranscriptionConfig(auto_vocabulary=False, voiceprint_vocabulary=True)
+    vocab, prompt, hotwords = tr_mod._resolve_asr_vocabulary(disabled)
+    assert vocab.all_terms == ()
+    assert prompt is None
+    assert hotwords is None
+
+
 def test_build_initial_prompt_and_hotwords_respect_budget():
     vocab = Vocabulary.from_dict({"terms": ["Vezir", "millet", "NIP-46"]})
     prompt = build_initial_prompt(vocab, extra_terms=["Alice", "vezir"])
