@@ -159,6 +159,8 @@ millet run
 # Press Ctrl+C when the meeting ends
 ```
 
+If you already have a meeting recording and want to inspect the output before installing `ffmpeg`, PyTorch, or a HuggingFace token locally, you can [run `millet transcribe` online on an uploaded recording](https://socialistic.ai/en/skill/millet-6a72e3?utm_source=github&utm_medium=readme&utm_campaign=20261209-audio-transcription&utm_content=hyperlink) to generate the diarized transcript, summary, and PDF (live audio capture via `millet record` / `millet run` still requires Linux PipeWire or PulseAudio).
+
 ## Requirements
 
 millet runs in two configurations:
