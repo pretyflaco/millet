@@ -47,6 +47,38 @@ CPU-only mode works (`--device cpu`) but is significantly slower.
 | PulseAudio tools | Audio device enumeration | `sudo apt install pulseaudio-utils` (usually pre-installed) |
 | GTK3 | GUI widget (optional) | `sudo apt install gir1.2-gtk-3.0` (usually pre-installed) |
 
+### GUI (optional)
+
+`millet gui` needs GTK3 typelibs and PyGObject/PyCairo inside the active
+Python environment. System-installed `python3-gi` is not visible inside an
+isolated `uv tool` / `pipx` environment. PyGObject and PyCairo may build from
+source, so install the native prerequisites first:
+
+```bash
+# Debian / Ubuntu / Pop!_OS
+sudo apt install gcc pkg-config python3-dev libcairo2-dev libgirepository-1.0-dev gir1.2-gtk-3.0
+
+# Fedora
+sudo dnf install gcc gobject-introspection-devel cairo-gobject-devel pkg-config python3-devel gtk3
+
+# Arch Linux
+sudo pacman -S base-devel pkgconf python cairo gobject-introspection gtk3
+```
+
+Then install the GUI extra using the same installation method as millet:
+
+```bash
+# pip
+pip install 'millet-pipeline[gui]'
+
+# uv tool
+uv tool install millet-record --with 'millet-pipeline[gui]'
+
+# pipx
+pipx install millet-record
+pipx inject millet-record 'millet-pipeline[gui]'
+```
+
 ### Python packages
 
 Core (required):
