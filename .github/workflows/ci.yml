@@ -85,6 +85,7 @@ jobs:
             tests/test_utils.py \
             tests/test_capture.py \
             tests/test_cli.py \
+            tests/test_gui_gi_versions.py \
             tests/test_parakeet.py \
             tests/test_summarize.py \
             tests/test_summarize_twopass.py \
