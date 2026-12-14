@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — fix: `millet gui` dependencies in isolated environments
+
+* Add `millet-pipeline[gui]` for PyGObject/PyCairo and document the native
+  GTK3 build prerequisites for pip, `uv tool`, and `pipx` installations.
+* Missing PyGObject now produces installation guidance instead of a raw
+  `ModuleNotFoundError` traceback; unrelated import errors are unaffected.
+
 ## Unreleased — Parakeet selectable from `run` and `gui`
 
 * `millet run` and `millet gui` accept `--asr-backend parakeet`,

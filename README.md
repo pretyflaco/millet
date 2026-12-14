@@ -366,7 +366,11 @@ transcribe` on the saved recording if you need `dual-diarize`.
 
 ### Launch the GUI widget
 
+Install the GUI extra, then launch the widget. Native prerequisites and
+`uv tool` / `pipx` commands are in [Requirements](REQUIREMENTS.md#gui-optional).
+
 ```bash
+pip install 'millet-pipeline[gui]'
 millet gui
 ```
 

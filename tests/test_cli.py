@@ -159,6 +159,43 @@ class TestTranscribeDeviceDefault:
         assert captured["cfg"].device == "cpu"
 
 
+class TestGuiDependencyErrors:
+    def test_missing_gi_has_actionable_error(self, monkeypatch):
+        import builtins
+
+        real_import = builtins.__import__
+
+        def _missing_gi(name, *args, **kwargs):
+            if name == "millet.gui":
+                raise ModuleNotFoundError("No module named 'gi'", name="gi")
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", _missing_gi)
+        result = CliRunner().invoke(meet_cli.gui, [])
+        assert result.exit_code == 1
+        assert "Error: The GUI requires PyGObject and GTK3." in result.output
+        assert "millet-pipeline[gui]" in result.output
+        assert "Traceback" not in result.output
+
+    def test_other_import_errors_are_not_masked(self, monkeypatch):
+        import builtins
+
+        real_import = builtins.__import__
+
+        def _missing_capture(name, *args, **kwargs):
+            if name == "millet.gui":
+                raise ModuleNotFoundError(
+                    "No module named 'millet.capture'", name="millet.capture"
+                )
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", _missing_capture)
+        result = CliRunner().invoke(meet_cli.gui, [])
+        assert isinstance(result.exception, ModuleNotFoundError)
+        assert result.exception.name == "millet.capture"
+        assert "PyGObject" not in result.output
+
+
 class TestParakeetBackendOnGuiAndRun:
     """``gui`` and ``run`` accept the parakeet backend and its options and
     hand them on unchanged, like ``transcribe`` does."""

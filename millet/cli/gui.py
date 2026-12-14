@@ -132,7 +132,15 @@ def gui(
     ollama_singlepass,
 ):
     """Launch the GUI recording widget."""
-    from millet.gui import launch
+    try:
+        from millet.gui import launch
+    except ModuleNotFoundError as exc:
+        if exc.name != "gi":
+            raise
+        raise click.ClickException(
+            "The GUI requires PyGObject and GTK3. Install 'millet-pipeline[gui]' "
+            "with the native prerequisites documented in REQUIREMENTS.md."
+        ) from exc
 
     launch(
         output_dir=output_dir,
