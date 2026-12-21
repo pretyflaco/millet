@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "millet-pipeline"
-version = "0.25.2"
+version = "0.26.0"
 description = "Meeting transcription pipeline (diarization, AI summaries, PDF output) under the vezir ecosystem.  Builds on millet-record for capture.  Named after the Ottoman millet system.  Successor to meetscribe-offline."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "GPL-3.0-or-later"}
 authors = [{name = "twentyone.ist"}]
 keywords = [
@@ -31,9 +31,9 @@ classifiers = [
     "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Multimedia :: Sound/Audio :: Speech",
     "Topic :: Office/Business",
 ]
@@ -53,7 +53,10 @@ dependencies = [
     # could no longer summarize on its own default path.  ~700 KB of Python
     # plus its dependency tree, negligible beside whisperx/torch, and only
     # server-side installs pull this package at all.
-    "tinfoil>=0.12",
+    # V3 attestation is mandatory from 2027-01-16.  The OpenAI extra provides
+    # create_client and the chat-completions API used by the default backend.
+    # Keep the upper bound: 0.15 -> 0.16 was a breaking client migration.
+    "tinfoil[openai]>=0.16.1,<0.17",
     # certifi is already a transitive dependency via requests +
     # huggingface_hub; listed explicitly because millet/__init__.py
     # imports it directly for the F3 SSL_CERT_FILE injection (see

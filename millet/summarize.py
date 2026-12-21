@@ -1055,16 +1055,18 @@ def list_models(url: str = OLLAMA_BASE_URL) -> list[str]:
 
 
 def tinfoil_sdk_installed() -> bool:
-    """Is the `tinfoil` SDK importable?
+    """Is the V3 `tinfoil` SDK and its OpenAI extra importable?
 
-    Base dependency since 0.20.1, so normally yes.  Still checked because an
-    environment can lack it — a constraints file that excludes it, a partial
-    upgrade, or a pre-0.20.1 install where it lived in the `[tee]` extra.
-    Availability must not report a backend as usable when the import that
-    drives it would fail (that turned a missing SDK into a ModuleNotFoundError
-    traceback mid-job instead of a readable message).
+    Base dependency since 0.20.1, so normally yes. Still checked because an
+    environment can lack it, have a pre-V3 release, or omit the OpenAI extra
+    after a partial upgrade. Availability must match the import that drives
+    the backend, or a job fails mid-run instead of degrading readably.
     """
-    return importlib.util.find_spec("tinfoil") is not None
+    try:
+        from tinfoil import create_client  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def is_backend_available(config: SummaryConfig | None = None) -> bool:
@@ -1092,8 +1094,9 @@ def _backend_not_available_message(config: SummaryConfig) -> str:
     if config.backend == "tinfoil":
         if not tinfoil_sdk_installed():
             return (
-                "the 'tinfoil' SDK is not installed, so the default "
-                "hardware-attested TEE backend cannot be used. Install it with "
+                "the V3 'tinfoil' SDK with OpenAI support is not installed "
+                "or is incompatible, so the default hardware-attested TEE "
+                "backend cannot be used. Install it with "
                 "`pip install --upgrade millet-pipeline`, or run fully locally "
                 "with --summary-backend ollama."
             )
@@ -1330,10 +1333,10 @@ def _summarize_ollama_twopass(
 
 # ─── Tinfoil TEE backend ──────────────────────────────────────────────────
 
-# Number of attempts + base backoff for the Tinfoil path.  The SDK does
-# a network fetch at client construction (GET https://atc.tinfoil.sh/routers)
-# AND for the inference call; on hosts with flaky DNS a single transient
-# lookup failure used to hard-fail the whole summarization.  Retry both.
+# Number of attempts + base backoff for the Tinfoil path. The V3 SDK fetches
+# nonce-bound router attestation at client construction and then performs the
+# inference call; on hosts with flaky DNS a single transient lookup failure
+# used to hard-fail the whole summarization. Retry both.
 _TINFOIL_MAX_ATTEMPTS = 3
 _TINFOIL_BACKOFF_BASE = 2.0  # seconds: ~2s, 4s, 8s
 
@@ -1415,12 +1418,20 @@ def _is_transient_network_error(exc: BaseException) -> bool:
     retrying (as opposed to a genuine auth/model/config error that won't
     improve on retry).
 
-    The Tinfoil SDK surfaces a DNS failure during router discovery as
-    ``ValueError("Failed to fetch router addresses: <urlopen error ...>")``;
-    other backends raise socket/urllib/httpx connection errors.
+    V3 surfaces connectivity failures as ``tinfoil.NetworkError``; older
+    releases wrapped DNS failures in ``ValueError``. Other backends raise
+    socket/urllib/httpx connection errors.
     """
     import socket
     import urllib.error
+
+    try:
+        from tinfoil import NetworkError
+    except ImportError:
+        pass
+    else:
+        if isinstance(exc, NetworkError):
+            return True
 
     transient_types: tuple[type[BaseException], ...] = (
         socket.gaierror,
@@ -1494,6 +1505,14 @@ def _is_attestation_error(exc: BaseException) -> bool:
     fast, and clears on its own, so it earns a larger retry budget than a
     genuine network fault without weakening any guarantee.
     """
+    try:
+        from tinfoil import AttestationError
+    except ImportError:
+        pass
+    else:
+        if isinstance(exc, AttestationError):
+            return True
+
     msg = str(exc).lower()
     return "attestation verification failed" in msg or "failed to parse report" in msg
 
@@ -1549,7 +1568,7 @@ def _summarize_tinfoil(
     # retired/deprecated model in the log before we spend a request on it.
     verify_tinfoil_model(config.model)
 
-    from tinfoil import TinfoilAI
+    from tinfoil import create_client
 
     frames = config.frames or []
     frames_sent = 0
@@ -1597,7 +1616,7 @@ def _summarize_tinfoil(
         def _call():
             # Client init does a network fetch (router discovery) — keep it
             # inside the retry so a DNS blip here doesn't hard-fail.
-            client = TinfoilAI(api_key=api_key)
+            client = create_client(api_key=api_key)
             # timeout: passed per-request since 0.13.0 — but the SDK's custom
             # transport does not reliably honour it (see _run_under_deadline),
             # so the wall-clock deadline below is the actual guarantee.

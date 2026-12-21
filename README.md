@@ -167,14 +167,14 @@ millet runs in two configurations:
 
 - Linux with PipeWire or PulseAudio (for system-audio capture)
 - NVIDIA GPU with CUDA (8 GB+ VRAM recommended; CPU mode available but slower)
-- Python 3.10+, ffmpeg
+- Python 3.11+, ffmpeg
 - HuggingFace token (free) for the diarization model
 - Ollama (optional) for local AI summaries
 
 **macOS Apple Silicon** (post-capture pipeline: transcribe + label + sync)
 
 - M1 / M2 / M3 Mac running macOS
-- Python 3.10+, ffmpeg
+- Python 3.11+, ffmpeg
 - `pip install 'millet-pipeline[mlx]'` to auto-select MLX Whisper for ASR
 - HuggingFace token, Ollama as above
 - Note: `millet record` / `millet run` (audio capture) require Linux. On a Mac,

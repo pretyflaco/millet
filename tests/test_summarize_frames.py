@@ -164,12 +164,12 @@ def _fake_tinfoil(monkeypatch):
     class _Chat:
         completions = _Completions()
 
-    class FakeAI:
+    class FakeClient:
         def __init__(self, api_key=None):
             self.chat = _Chat()
 
     mod = types.ModuleType("tinfoil")
-    mod.TinfoilAI = FakeAI
+    mod.create_client = FakeClient
     monkeypatch.setitem(sys.modules, "tinfoil", mod)
     monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
     monkeypatch.setattr(sm, "verify_tinfoil_model", lambda *a, **k: None)
@@ -276,12 +276,12 @@ class TestSiblingFallbackDropsFrames:
         class _Chat:
             completions = _Completions()
 
-        class FakeAI:
+        class FakeClient:
             def __init__(self, api_key=None):
                 self.chat = _Chat()
 
         mod = types.ModuleType("tinfoil")
-        mod.TinfoilAI = FakeAI
+        mod.create_client = FakeClient
         monkeypatch.setitem(sys.modules, "tinfoil", mod)
         monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
         monkeypatch.setattr(sm, "verify_tinfoil_model", lambda *a, **k: None)
@@ -395,12 +395,12 @@ class TestAttestationRetry:
         class _Chat:
             completions = _Completions()
 
-        class FakeAI:
+        class FakeClient:
             def __init__(self, api_key=None):
                 self.chat = _Chat()
 
         mod = types.ModuleType("tinfoil")
-        mod.TinfoilAI = FakeAI
+        mod.create_client = FakeClient
         monkeypatch.setitem(sys.modules, "tinfoil", mod)
         monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
         monkeypatch.setattr(sm, "verify_tinfoil_model", lambda *a, **k: None)
@@ -422,12 +422,12 @@ class TestAttestationRetry:
         class _Chat:
             completions = _Completions()
 
-        class FakeAI:
+        class FakeClient:
             def __init__(self, api_key=None):
                 self.chat = _Chat()
 
         mod = types.ModuleType("tinfoil")
-        mod.TinfoilAI = FakeAI
+        mod.create_client = FakeClient
         monkeypatch.setitem(sys.modules, "tinfoil", mod)
         monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
         monkeypatch.setattr(sm, "verify_tinfoil_model", lambda *a, **k: None)
@@ -460,12 +460,12 @@ class TestAttestationRetry:
         class _Chat:
             completions = _Completions()
 
-        class FakeAI:
+        class FakeClient:
             def __init__(self, api_key=None):
                 self.chat = _Chat()
 
         mod = types.ModuleType("tinfoil")
-        mod.TinfoilAI = FakeAI
+        mod.create_client = FakeClient
         monkeypatch.setitem(sys.modules, "tinfoil", mod)
         monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
         monkeypatch.setattr(sm, "verify_tinfoil_model", lambda *a, **k: None)

@@ -1,9 +1,8 @@
 """Tests for the Tinfoil backend's transient-error retry (v0.9.2).
 
-The Tinfoil SDK does a network fetch at client construction
-(GET https://atc.tinfoil.sh/routers) and again for the completion call.
-On hosts with flaky DNS, a single transient lookup failure used to
-hard-fail confidential summarization.  _summarize_tinfoil now retries
+The V3 SDK performs network I/O at client construction and again for the
+completion call. On hosts with flaky DNS, a single transient lookup failure
+used to hard-fail confidential summarization. _summarize_tinfoil now retries
 transient network/DNS errors with backoff, while failing fast on real
 auth/model errors.
 """
@@ -43,9 +42,11 @@ def test_classifier_rejects_auth_error():
 
 
 def _install_fake_tinfoil(monkeypatch, behavior):
-    """Install a fake ``tinfoil`` module whose TinfoilAI(...) runs ``behavior``
+    """Install a fake ``tinfoil`` module whose create_client(...) runs ``behavior``
     (a callable taking the 1-based attempt number) and returns a fake
     completion response when it doesn't raise."""
+    import tinfoil as real_tinfoil
+
     state = {"attempt": 0}
 
     class _Msg:
@@ -65,14 +66,17 @@ def _install_fake_tinfoil(monkeypatch, behavior):
     class _Chat:
         completions = _Completions()
 
-    class FakeTinfoilAI:
+    class FakeClient:
         def __init__(self, api_key=None):
             state["attempt"] += 1
             behavior(state["attempt"])  # may raise
             self.chat = _Chat()
 
     mod = types.ModuleType("tinfoil")
-    mod.TinfoilAI = FakeTinfoilAI
+    mod.create_client = FakeClient
+    mod.NetworkError = real_tinfoil.NetworkError
+    mod.AttestationError = real_tinfoil.AttestationError
+    mod.ConfigurationError = real_tinfoil.ConfigurationError
     monkeypatch.setitem(sys.modules, "tinfoil", mod)
     # Ensure an API key is "present" so we reach the network path.
     monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
@@ -84,13 +88,11 @@ def _install_fake_tinfoil(monkeypatch, behavior):
 
 
 def test_retries_transient_then_succeeds(monkeypatch):
+    from tinfoil import NetworkError
+
     def behavior(attempt):
         if attempt == 1:
-            # First client init: simulate the SDK router-discovery DNS failure.
-            raise ValueError(
-                "Failed to fetch router addresses: <urlopen error "
-                "[Errno -2] Name or service not known>"
-            )
+            raise NetworkError("router attestation fetch failed")
         # Second attempt succeeds.
 
     state = _install_fake_tinfoil(monkeypatch, behavior)
@@ -99,6 +101,33 @@ def test_retries_transient_then_succeeds(monkeypatch):
     assert state["attempt"] == 2  # retried once
     assert "Meeting Overview" in result.markdown
     assert result.backend == "tinfoil"
+
+
+def test_retries_v3_attestation_error_then_succeeds(monkeypatch):
+    from tinfoil import AttestationError
+
+    def behavior(attempt):
+        if attempt == 1:
+            raise AttestationError("rejected evidence")
+
+    state = _install_fake_tinfoil(monkeypatch, behavior)
+    cfg = SummaryConfig(backend="tinfoil", model="glm-5-3-flash")
+    result = sm._summarize_tinfoil("sys", "user", cfg)
+    assert state["attempt"] == 2
+    assert "Meeting Overview" in result.markdown
+
+
+def test_v3_configuration_error_fails_fast(monkeypatch):
+    from tinfoil import ConfigurationError
+
+    def behavior(attempt):
+        raise ConfigurationError("invalid client options")
+
+    state = _install_fake_tinfoil(monkeypatch, behavior)
+    cfg = SummaryConfig(backend="tinfoil", model="glm-5-3-flash")
+    with pytest.raises(RuntimeError, match="Tinfoil TEE API error"):
+        sm._summarize_tinfoil("sys", "user", cfg)
+    assert state["attempt"] == 1
 
 
 def test_persistent_transient_fails_after_max_attempts(monkeypatch):
@@ -190,7 +219,7 @@ def test_stalled_attempt_aborts_and_retries_then_fails_loud(monkeypatch):
     class _Chat:
         completions = _Completions()
 
-    class FakeTinfoilAI:
+    class FakeClient:
         def __init__(self, api_key=None):
             self.chat = _Chat()
 
@@ -198,7 +227,7 @@ def test_stalled_attempt_aborts_and_retries_then_fails_loud(monkeypatch):
     import types as _types
 
     mod = _types.ModuleType("tinfoil")
-    mod.TinfoilAI = FakeTinfoilAI
+    mod.create_client = FakeClient
     monkeypatch.setitem(_sys.modules, "tinfoil", mod)
     monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
     import time as _t
@@ -239,7 +268,7 @@ def test_stall_on_first_attempt_only_still_succeeds(monkeypatch):
     class _Chat:
         completions = _Completions()
 
-    class FakeTinfoilAI:
+    class FakeClient:
         def __init__(self, api_key=None):
             self.chat = _Chat()
 
@@ -247,7 +276,7 @@ def test_stall_on_first_attempt_only_still_succeeds(monkeypatch):
     import types as _types
 
     mod = _types.ModuleType("tinfoil")
-    mod.TinfoilAI = FakeTinfoilAI
+    mod.create_client = FakeClient
     monkeypatch.setitem(_sys.modules, "tinfoil", mod)
     monkeypatch.setattr(sm, "_resolve_tinfoil_api_key", lambda: "tk_fake")
     import time as _t
@@ -330,11 +359,11 @@ def test_persistent_503_falls_back_to_sibling_tee_model(monkeypatch):
     class _Chat:
         completions = _Completions()
 
-    class FakeAI:
+    class FakeClient:
         def __init__(self, api_key=None):
             self.chat = _Chat()
 
-    fake.TinfoilAI = FakeAI
+    fake.create_client = FakeClient
 
     cfg = SummaryConfig(backend="tinfoil", model=sm.DEFAULT_TINFOIL_MODEL)
     result = sm._summarize_tinfoil("sys", "user", cfg)

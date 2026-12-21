@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -28,7 +28,7 @@ jobs:
       - name: Check version sync (pyproject.toml == millet/__init__.py)
         run: |
           python - <<'EOF'
-          # regex (not tomllib): the matrix includes 3.10, which lacks tomllib
+          # regex keeps this version check dependency-free on every matrix job.
           import re, sys
           proj_m = re.search(
               r'^version\s*=\s*"([^"]+)"', open("pyproject.toml").read(), re.M
@@ -63,6 +63,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ruff pytest pytest-timeout numpy click reportlab requests
+          # Install the real V3 SDK as well as the fakes used by unit tests, so
+          # import/error-class regressions and the openai extra are exercised.
+          python -m pip install 'tinfoil[openai]>=0.16.1,<0.17'
           # millet-record provides the millet_record package that the
           # millet/{capture,audio,utils,languages}.py shims re-export.
           # Pull it from PyPI but skip its optional GUI/pyaudio extras.
@@ -90,6 +93,8 @@ jobs:
             tests/test_summarize.py \
             tests/test_summarize_twopass.py \
             tests/test_summarize_tinfoil_retry.py \
+            tests/test_summarize_frames.py \
+            tests/test_tinfoil_sdk_missing.py \
             tests/test_frontmatter.py \
             tests/test_pdf.py \
             tests/test_label.py \

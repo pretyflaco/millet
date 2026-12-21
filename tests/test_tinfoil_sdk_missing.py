@@ -6,7 +6,7 @@ Until 0.20.1 the SDK lived in the optional `[tee]` extra while
 
 Worse, availability was decided by "is an API key resolvable?" alone.  With a
 key set but no SDK the backend reported itself *available*, so the run walked
-past the guard and into a bare `from tinfoil import TinfoilAI` — surfacing as
+past the guard and into a bare `from tinfoil import create_client` — surfacing as
 a ModuleNotFoundError traceback mid-job, and (with a preset requested) with no
 fallback at all.
 
@@ -15,6 +15,9 @@ imports.  These tests pin the degraded behaviour for the environments that can
 still lack it: constraint files, partial upgrades, pre-0.20.1 installs.
 """
 from __future__ import annotations
+
+import sys
+import types
 
 import pytest
 
@@ -60,13 +63,18 @@ class TestAvailability:
         assert sm.is_backend_available(SummaryConfig(backend="tinfoil"))
 
     def test_real_probe_agrees_with_import(self):
-        """The helper must reflect reality, not a constant."""
+        """The helper must exercise the same V3 import as the backend."""
         try:
-            import tinfoil  # noqa: F401
+            from tinfoil import create_client  # noqa: F401
         except ImportError:
             assert not sm.tinfoil_sdk_installed()
         else:
             assert sm.tinfoil_sdk_installed()
+
+    def test_legacy_sdk_without_create_client_is_not_available(self, monkeypatch):
+        fake = types.ModuleType("tinfoil")
+        monkeypatch.setitem(sys.modules, "tinfoil", fake)
+        assert not sm.tinfoil_sdk_installed()
 
 
 class TestMessage:

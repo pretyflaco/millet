@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased — Parakeet selectable from `run` and `gui`
+## v0.26.0 — Tinfoil V3 attestation
+
+### Changed
+
+- Require `tinfoil[openai]>=0.16.1,<0.17` and migrate the default summary
+  backend from the removed `TinfoilAI` client to V3 `create_client`.
+  Tinfoil stops accepting legacy attestation on 2027-01-16.
+- Require Python 3.11 or newer, matching the V3 SDK's own floor.
+- Classify typed V3 `NetworkError` and `AttestationError` failures for their
+  respective retry budgets; `ConfigurationError` and API errors still fail
+  fast. Sibling-model fallback, request timeouts and summary provenance are
+  unchanged.
+- Make backend availability exercise the real V3 client import, so a legacy
+  SDK or a missing OpenAI extra degrades readably instead of failing mid-job.
+
+### Parakeet selectable from `run` and `gui`
 
 * `millet run` and `millet gui` accept `--asr-backend parakeet`,
   `--parakeet-model` and `--parakeet-keep-alignment`, with the same
@@ -17,13 +32,21 @@
 * Works with `--mixdown dual` as well: both channels go through the same
   backend dispatch as with the other backends.
 
-## Unreleased — fix: `millet gui` import error when GTK4 is installed
+### GTK4 import fix
 
 `millet/gui.py` pinned only `Gtk` to 3.0 and imported `Gdk` unversioned.
 On systems that also have GTK4, `Gdk` resolved to 4.0 and the import failed
 with `Requiring namespace 'Gdk' version '3.0', but '4.0' is already loaded`.
 `Gdk` is now pinned to 3.0 as well (#26).  A source-level test checks that
 every GTK3/GTK4-split namespace imported in `gui.py` is pinned first.
+
+### Tests
+
+- Focused no-torch/no-GTK selection: **591 passed** on Python 3.12, including
+  real V3 SDK imports and typed network, attestation and configuration errors.
+- Ruff and wheel/sdist builds pass.
+- A live synthetic request produced a schema-v1 V3 verification report and a
+  successful `tinfoil/deepseek-v4-1-flash` summary without sibling fallback.
 
 ## v0.25.2 — voiceprint ASR-bias hotfix
 
