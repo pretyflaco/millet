@@ -42,7 +42,7 @@ CPU-only mode works (`--device cpu`) but is significantly slower.
 
 | Package | Purpose | Install |
 |---------|---------|---------|
-| Python 3.10+ | Runtime | `sudo apt install python3` |
+| Python 3.11+ | Runtime | `sudo apt install python3` |
 | ffmpeg 4.4+ | Audio capture & format conversion | `sudo apt install ffmpeg` |
 | PulseAudio tools | Audio device enumeration | `sudo apt install pulseaudio-utils` (usually pre-installed) |
 | GTK3 | GUI widget (optional) | `sudo apt install gir1.2-gtk-3.0` (usually pre-installed) |
