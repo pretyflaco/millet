@@ -120,6 +120,9 @@ tee = []
 # English-only benchmark target; opt-in via --asr-backend parakeet.
 # For CUDA, install onnxruntime-gpu separately on the GPU host.
 parakeet = ["onnx-asr[hub]>=0.11"]
+# GTK3 GUI widget bindings for `millet gui` in isolated venvs (requires
+# system GObject introspection / GTK3 dev headers to build PyGObject).
+gui = ["PyGObject>=3.42", "pycairo>=1.20"]
 dev = ["ruff", "pytest", "pytest-timeout"]
 
 [tool.ruff]

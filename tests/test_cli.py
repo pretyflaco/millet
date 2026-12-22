@@ -159,6 +159,30 @@ class TestTranscribeDeviceDefault:
         assert captured["cfg"].device == "cpu"
 
 
+class TestGuiMissingGi:
+    def test_gui_missing_gi_exits_with_install_hint(self, monkeypatch):
+        import builtins
+        import sys
+
+        monkeypatch.delitem(sys.modules, "millet.gui", raising=False)
+        monkeypatch.delitem(sys.modules, "gi", raising=False)
+
+        real_import = builtins.__import__
+
+        def _fail_gi(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == "gi" or name.startswith("gi."):
+                raise ModuleNotFoundError("No module named 'gi'", name="gi")
+            return real_import(name, globals, locals, fromlist, level)
+
+        monkeypatch.setattr(builtins, "__import__", _fail_gi)
+
+        runner = CliRunner()
+        result = runner.invoke(meet_cli.gui, [])
+        assert result.exit_code != 0
+        assert "millet-pipeline[gui]" in result.output
+        assert "PyGObject" in result.output
+
+
 class TestParakeetBackendOnGuiAndRun:
     """``gui`` and ``run`` accept the parakeet backend and its options and
     hand them on unchanged, like ``transcribe`` does."""
